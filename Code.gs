@@ -17,6 +17,8 @@ const CONTESTANTS = [
   { no: 6, th: 'ทิมมี่', en: 'TIMMY' },
   { no: 7, th: 'เฟิร์น', en: 'FERN' }
 ];
+// ลิงก์หน้าโหวตที่ QR จะพาไป (หน้าบน Vercel) — เว้นว่าง '' ถ้าจะใช้หน้าโหวตของ Apps Script
+const VOTE_PAGE_URL = 'https://graph-party.vercel.app';
 const VOTE_SHEET = 'Votes';
 const SUMMARY_SHEET = 'สรุปผล';
 // ====================
@@ -24,6 +26,14 @@ const SUMMARY_SHEET = 'สรุปผล';
 function doGet(e) {
   const p = (e && e.parameter) || {};
   const data = JSON.stringify(CONTESTANTS).replace(/</g, '\\u003c');
+  if (p.page === 'qr') {
+    const q = HtmlService.createTemplateFromFile('QR');
+    q.title = EVENT_TITLE;
+    q.voteUrl = ScriptApp.getService().getUrl();
+    return q.evaluate()
+      .setTitle('สแกนเพื่อโหวต – ' + EVENT_TITLE)
+      .addMetaTag('viewport', 'width=device-width, initial-scale=1');
+  }
   if (p.page === 'results') {
     if (p.key !== ADMIN_KEY) {
       return HtmlService.createHtmlOutput('<p style="font:18px sans-serif;padding:24px">ไม่มีสิทธิ์เข้าหน้านี้</p>');
@@ -138,8 +148,27 @@ function findDevice_(id) {
   return null;
 }
 
+/** ใช้ชีตที่ผูกกับโปรเจกต์นี้ ถ้าไม่มี (สร้างโปรเจกต์จาก script.google.com) จะสร้างชีตใหม่ให้เอง */
+function ss_() {
+  const active = SpreadsheetApp.getActiveSpreadsheet();
+  if (active) return active;
+  const props = PropertiesService.getScriptProperties();
+  const id = props.getProperty('SHEET_ID');
+  if (id) return SpreadsheetApp.openById(id);
+  const ss = SpreadsheetApp.create('ผลโหวต – ' + EVENT_TITLE);
+  props.setProperty('SHEET_ID', ss.getId());
+  return ss;
+}
+
+/** กดรันฟังก์ชันนี้ 1 ครั้งก่อน Deploy เพื่ออนุญาตสิทธิ์และดูลิงก์ชีตผลโหวตใน "บันทึกการดำเนินการ" */
+function setup() {
+  const ss = ss_();
+  sheet_(VOTE_SHEET, ['เวลา', 'รหัสเครื่อง', 'หมายเลข', 'ชื่อ']);
+  Logger.log('ชีตผลโหวต: ' + ss.getUrl());
+}
+
 function sheet_(name, headers) {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const ss = ss_();
   let sh = ss.getSheetByName(name);
   if (!sh) {
     sh = ss.insertSheet(name);
