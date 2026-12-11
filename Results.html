@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Kanit:wght@500;700&family=Sarabun:wght@400;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+:root{--pink:#ff2e88;--yel:#ffd23f;--ink:#1d1033;--deep:#140a26;--line:rgba(255,255,255,.12)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--deep);color:#fff;font:18px/1.5 Sarabun,system-ui,sans-serif;overflow-x:clip;
+  background-image:radial-gradient(circle at 8% 12%,rgba(255,210,63,.25) 0 10px,transparent 11px),radial-gradient(circle at 94% 8%,rgba(255,46,136,.4) 0 14px,transparent 15px),radial-gradient(circle at 60% 96%,rgba(255,210,63,.2) 0 8px,transparent 9px),radial-gradient(ellipse at 70% 0,#3a1a63 0,transparent 60%)}
+.wrap{min-height:100%;display:grid;grid-template-rows:auto 1fr auto;padding:clamp(16px,3vw,40px);gap:clamp(14px,2vw,28px)}
+h1{font:700 clamp(26px,3.6vw,52px)/1.08 Kanit,sans-serif;margin:0;text-wrap:balance}
+h1 small{display:block;font:500 clamp(14px,1.4vw,20px) Kanit,sans-serif;color:var(--yel);margin-bottom:6px}
+.stage{display:grid;grid-template-columns:minmax(260px,34%) minmax(0,1fr);gap:clamp(16px,3vw,48px);align-items:start}
+.qr{background:#fff;color:var(--ink);border-radius:26px;padding:clamp(16px,2vw,28px);text-align:center;box-shadow:0 0 0 8px var(--pink),0 20px 60px rgba(0,0,0,.4)}
+#qr{display:grid;place-items:center;aspect-ratio:1;width:100%}
+#qr img,#qr canvas{width:100%!important;height:auto!important;image-rendering:pixelated}
+.qr h2{font:700 clamp(22px,2.4vw,34px) Kanit,sans-serif;margin:12px 0 2px}
+.qr .u{font-size:12px;color:#6b5f7a;word-break:break-all;margin:4px 0 0}
+.tot{display:flex;align-items:baseline;gap:12px;margin:0 0 18px;font:500 clamp(18px,1.8vw,26px) Kanit,sans-serif}
+.tot b{font:700 clamp(48px,6vw,92px)/1 Kanit,sans-serif;color:var(--yel)}
+.st{display:inline-block;font:500 15px Kanit,sans-serif;padding:4px 14px;border-radius:99px;background:#2bd67b;color:var(--deep);margin-inline-start:auto}
+.st.off{background:#ff5a5a;color:#fff}
+.rows{display:grid;gap:clamp(8px,1vw,14px)}
+.r{display:grid;grid-template-columns:clamp(40px,3.6vw,56px) minmax(90px,22%) minmax(0,1fr) clamp(44px,5vw,80px);align-items:center;gap:14px}
+.r .n{aspect-ratio:1;border-radius:50%;background:var(--yel);color:var(--ink);display:grid;place-items:center;font:700 clamp(18px,1.8vw,26px) Kanit,sans-serif}
+.r .nm{font:500 clamp(18px,1.8vw,28px)/1.1 Kanit,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.r .nm i{display:block;font:400 12px Sarabun,sans-serif;font-style:normal;opacity:.6;letter-spacing:.05em}
+.track{height:clamp(22px,2.4vw,38px);background:rgba(255,255,255,.08);border-radius:10px;overflow:hidden}
+.fill{height:100%;width:0;background:linear-gradient(90deg,var(--pink),#ff6fae);border-radius:10px;transition:width .8s cubic-bezier(.2,.8,.2,1)}
+.r .v{font:700 clamp(20px,2vw,32px) Kanit,sans-serif;text-align:right;font-variant-numeric:tabular-nums}
+.hide .fill{width:0!important}.hide .r .v{visibility:hidden}
+.hidenote{display:none;color:rgba(255,255,255,.6);font-size:15px;margin-top:8px}
+.hide .hidenote{display:block}
+.ctl{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end;opacity:.55;transition:opacity .2s}
+.ctl:hover,.ctl:focus-within{opacity:1}
+.ctl button{min-height:44px;padding:8px 18px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:#fff;font:500 16px Kanit,sans-serif;cursor:pointer}
+.ctl button.main{background:var(--pink);border-color:var(--pink)}
+.ctl button:focus-visible{outline:3px solid var(--yel)}
+.err{color:#ffb3b3;font-size:14px;align-self:center;margin-inline-end:auto}
+/* ประกาศผล */
+.ann{position:fixed;inset:0;background:var(--deep);display:none;flex-direction:column;align-items:center;justify-content:center;padding:clamp(16px,3vw,40px);gap:clamp(16px,3vh,36px);overflow:auto;
+  background-image:radial-gradient(ellipse at 50% 0,#4a1f7a 0,transparent 65%)}
+.ann.show{display:flex}
+.ann h2{font:700 clamp(28px,4vw,60px)/1.1 Kanit,sans-serif;margin:0;text-align:center;color:var(--yel)}
+.pod{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:end;gap:clamp(10px,2vw,28px);width:min(1000px,100%)}
+.p{text-align:center}
+.p .who{font:700 clamp(22px,3vw,44px)/1.1 Kanit,sans-serif}
+.p .who i{display:block;font:400 clamp(12px,1.2vw,16px) Sarabun;font-style:normal;opacity:.65;letter-spacing:.05em}
+.p .pts{font:500 clamp(16px,1.6vw,22px) Kanit;color:var(--yel);margin:4px 0 10px}
+.blk{border-radius:16px 16px 0 0;display:grid;place-items:start center;padding-top:14px;font:700 clamp(40px,6vw,96px)/1 Kanit,sans-serif;color:var(--ink)}
+.p1 .blk{height:clamp(150px,30vh,300px);background:var(--yel)}
+.p2 .blk{height:clamp(110px,21vh,210px);background:#e7e2f0}
+.p3 .blk{height:clamp(80px,15vh,150px);background:#f2a46b}
+.p1{order:2}.p2{order:1}.p3{order:3}
+.p1 .who{color:var(--yel)}
+.rest{display:flex;flex-wrap:wrap;gap:10px 22px;justify-content:center;font:500 clamp(16px,1.5vw,22px) Kanit,sans-serif;opacity:.85}
+.p{animation:up .9s both}.p2{animation-delay:.4s}.p3{animation-delay:.2s}.p1{animation-delay:.8s}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+@media (max-width:760px){.stage{grid-template-columns:minmax(0,1fr)}.qr{max-width:380px;margin:0 auto;width:100%}.r{grid-template-columns:40px minmax(70px,28%) minmax(0,1fr) 44px;gap:10px}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1><small>ผลโหวตสด</small><?= title ?></h1>
+  <div class="stage">
+    <div class="qr">
+      <div id="qr" aria-label="QR code สำหรับโหวต"></div>
+      <h2>สแกนเพื่อโหวต!</h2>
+      <div>1 เครื่อง โหวตได้ 1 ครั้ง</div>
+      <p class="u" id="url"></p>
+    </div>
+    <div id="board">
+      <div class="tot"><b id="total">0</b> คะแนนโหวต <span class="st" id="st">เปิดโหวตอยู่</span></div>
+      <div class="rows" id="rows"></div>
+      <div class="hidenote">ซ่อนคะแนนไว้ก่อน เพื่อลุ้นตอนประกาศผล</div>
+    </div>
+  </div>
+  <div class="ctl">
+    <span class="err" id="err"></span>
+    <button id="bHide">ซ่อนคะแนน</button>
+    <button id="bOpen">ปิดโหวต</button>
+    <button id="bAnn" class="main">ประกาศผล</button>
+  </div>
+</div>
+
+<div class="ann" id="ann" role="dialog" aria-modal="true">
+  <h2>ผลการประกวดการแต่งกายสนุกสนาน 2569</h2>
+  <div class="pod" id="pod"></div>
+  <div class="rest" id="rest"></div>
+  <div class="ctl" style="opacity:.6"><button id="bBack">กลับหน้าผลสด</button></div>
+</div>
+
+<script>
+{
+const C = <?!= contestants ?>;
+const KEY = <?!= JSON.stringify(key) ?>;
+const URL_ = <?!= JSON.stringify(voteUrl) ?>;
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let data = null, hidden = false, busy = false;
+
+$('url').textContent = URL_;
+try {
+  new QRCode($('qr'), { text: URL_, width: 512, height: 512, colorDark: '#1d1033', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.M });
+} catch (e) { $('qr').textContent = 'สร้าง QR ไม่ได้ ใช้ลิงก์ด้านล่างแทน'; }
+
+$('rows').innerHTML = C.map(c =>
+  '<div class="r" id="r' + c.no + '"><div class="n">' + c.no + '</div><div class="nm">' + esc(c.th) +
+  '<i>' + esc(c.en) + '</i></div><div class="track"><div class="fill"></div></div><div class="v">0</div></div>').join('');
+
+function render(d) {
+  data = d;
+  $('total').textContent = d.total;
+  $('st').textContent = d.open ? 'เปิดโหวตอยู่' : 'ปิดโหวตแล้ว';
+  $('st').classList.toggle('off', !d.open);
+  $('bOpen').textContent = d.open ? 'ปิดโหวต' : 'เปิดโหวตอีกครั้ง';
+  const max = Math.max(1, ...d.list.map(x => x.votes));
+  d.list.forEach(x => {
+    const r = $('r' + x.no); if (!r) return;
+    r.querySelector('.fill').style.width = (x.votes / max * 100) + '%';
+    r.querySelector('.v').textContent = x.votes;
+  });
+}
+
+function load() {
+  if (busy) return;
+  google.script.run
+    .withSuccessHandler(d => { $('err').textContent = ''; render(d); })
+    .withFailureHandler(() => { $('err').textContent = 'เชื่อมต่อไม่ได้ กำลังลองใหม่...'; })
+    .getResults(KEY);
+}
+load();
+setInterval(load, 3000);
+
+$('bHide').addEventListener('click', () => {
+  hidden = !hidden;
+  $('board').classList.toggle('hide', hidden);
+  $('bHide').textContent = hidden ? 'แสดงคะแนน' : 'ซ่อนคะแนน';
+});
+$('bOpen').addEventListener('click', () => {
+  if (!data) return;
+  busy = true; $('bOpen').disabled = true;
+  google.script.run
+    .withSuccessHandler(d => { busy = false; $('bOpen').disabled = false; render(d); })
+    .withFailureHandler(() => { busy = false; $('bOpen').disabled = false; $('err').textContent = 'เปลี่ยนสถานะไม่สำเร็จ ลองอีกครั้ง'; })
+    .setOpen(KEY, !data.open);
+});
+
+function rankList(list) {
+  const s = list.slice().sort((a, b) => b.votes - a.votes || a.no - b.no);
+  return s.map(x => Object.assign({ rank: s.findIndex(y => y.votes === x.votes) + 1 }, x));
+}
+$('bAnn').addEventListener('click', () => {
+  if (!data) return;
+  const s = rankList(data.list);
+  if (!data.total) {
+    $('pod').innerHTML = '<p style="grid-column:1/-1;text-align:center">ยังไม่มีคะแนนโหวต</p>'; $('rest').innerHTML = '';
+  } else {
+    $('pod').innerHTML = s.slice(0, 3).map((x, i) =>
+      '<div class="p p' + (i + 1) + '"><div class="who">' + esc(x.th) + '<i>หมายเลข ' + x.no + ' · ' + esc(x.en) +
+      '</i></div><div class="pts">' + x.votes + ' คะแนน</div><div class="blk">' + x.rank + '</div></div>').join('');
+    $('rest').innerHTML = s.slice(3).map(x =>
+      '<span>อันดับ ' + x.rank + ' · ' + esc(x.th) + ' (' + x.votes + ')</span>').join('');
+  }
+  $('ann').classList.add('show');
+});
+$('bBack').addEventListener('click', () => $('ann').classList.remove('show'));
+}
+</script>
+</body>
+</html>

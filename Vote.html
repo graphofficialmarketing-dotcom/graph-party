@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Kanit:wght@500;700&family=Sarabun:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--pink:#ff2e88;--yel:#ffd23f;--ink:#1d1033;--bg:#fff7ec;--mut:#6b5f7a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Sarabun,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+header{background:var(--ink);color:#fff;padding:22px 18px 28px;text-align:center;
+  background-image:radial-gradient(circle at 12% 30%,rgba(255,210,63,.35) 0 6px,transparent 7px),radial-gradient(circle at 88% 20%,rgba(255,46,136,.5) 0 8px,transparent 9px),radial-gradient(circle at 75% 85%,rgba(255,210,63,.3) 0 5px,transparent 6px)}
+.tag{display:inline-block;background:var(--yel);color:var(--ink);font:500 13px Kanit,sans-serif;padding:3px 12px;border-radius:99px}
+h1{font:700 clamp(22px,6.4vw,30px)/1.15 Kanit,sans-serif;margin:10px 0 6px;text-wrap:balance}
+header p{margin:0;opacity:.85;font-size:15px}
+main{max-width:560px;margin:0 auto;padding:18px 14px 130px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.c{appearance:none;border:3px solid transparent;background:#fff;border-radius:18px;padding:14px 8px;text-align:center;font:inherit;color:inherit;cursor:pointer;box-shadow:0 2px 0 rgba(29,16,51,.08),0 6px 18px rgba(29,16,51,.06);transition:transform .15s}
+.c:last-child:nth-child(odd){grid-column:1/-1}
+.c:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.n{width:56px;height:56px;border-radius:50%;margin:0 auto 8px;display:grid;place-items:center;font:700 26px Kanit,sans-serif;background:var(--yel)}
+.th{font:500 21px/1.2 Kanit,sans-serif}
+.en{font-size:13px;color:var(--mut);letter-spacing:.05em}
+.c.on{border-color:var(--pink);transform:translateY(-3px)}
+.c.on .n{background:var(--pink);color:#fff}
+.bar{position:fixed;left:0;right:0;bottom:0;padding:12px 14px calc(12px + env(safe-area-inset-bottom));background:rgba(255,247,236,.96);border-top:1px solid #eadfcf}
+.btn{display:block;width:100%;max-width:560px;margin:0 auto;border:0;border-radius:14px;padding:15px;font:500 18px Kanit,sans-serif;background:var(--pink);color:#fff;cursor:pointer}
+.btn:disabled{background:#cfc5d8;cursor:default}
+.btn.ghost{background:transparent;color:var(--ink);border:2px solid #d8cde4}
+.msg{text-align:center;padding:36px 12px}
+.msg h2{font:700 26px Kanit,sans-serif;margin:14px 0 6px}
+.msg p{margin:0;color:var(--mut)}
+.badge{display:inline-grid;place-items:center;width:96px;height:96px;border-radius:50%;background:var(--pink);color:#fff;font:700 44px Kanit,sans-serif}
+.badge.mute{background:#cfc5d8}
+.ov{position:fixed;inset:0;background:rgba(29,16,51,.55);display:none;align-items:flex-end;justify-content:center;padding:14px}
+.ov.show{display:flex}
+.sheet{background:#fff;border-radius:22px;padding:22px 18px;width:100%;max-width:480px;text-align:center}
+.sheet h3{font:700 22px Kanit,sans-serif;margin:8px 0 4px}
+.sheet p{margin:0 0 16px;color:var(--mut)}
+.row{display:grid;gap:10px}
+.spin{width:36px;height:36px;border:4px solid #eadfcf;border-top-color:var(--pink);border-radius:50%;margin:40px auto;animation:r 1s linear infinite}
+@keyframes r{to{transform:rotate(1turn)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <span class="tag">โหวตขวัญใจ</span>
+  <h1><?= title ?></h1>
+  <p>แตะเลือกผู้เข้าประกวดที่ชอบที่สุด 1 คน · 1 เครื่องโหวตได้ 1 ครั้ง</p>
+</header>
+<main id="app"><div class="spin" aria-label="กำลังโหลด"></div></main>
+<div class="bar" id="bar" hidden><button class="btn" id="go" disabled>เลือกผู้เข้าประกวดก่อน</button></div>
+<div class="ov" id="ov" role="dialog" aria-modal="true">
+  <div class="sheet">
+    <div class="badge" id="ovNo"></div>
+    <h3 id="ovName"></h3>
+    <p>ยืนยันโหวตให้คนนี้ใช่ไหม? ยืนยันแล้วเปลี่ยนไม่ได้นะ</p>
+    <div class="row">
+      <button class="btn" id="yes">ยืนยันโหวต</button>
+      <button class="btn ghost" id="no">กลับไปเลือกใหม่</button>
+    </div>
+  </div>
+</div>
+<script>
+{
+const C = <?!= contestants ?>;
+const KEY = 'cc2569_device', VKEY = 'cc2569_voted';
+const app = document.getElementById('app'), bar = document.getElementById('bar'),
+      go = document.getElementById('go'), ov = document.getElementById('ov');
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const byNo = n => C.find(c => c.no === Number(n));
+let pick = null, busy = false;
+
+function deviceId() {
+  let id = null;
+  try { id = localStorage.getItem(KEY); } catch (e) {}
+  if (!id) { const m = document.cookie.match(/(?:^|; )cc2569_device=([A-Za-z0-9-]+)/); if (m) id = m[1]; }
+  if (!id) id = (window.crypto && crypto.randomUUID) ? crypto.randomUUID()
+    : 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 12);
+  try { localStorage.setItem(KEY, id); } catch (e) {}
+  try { document.cookie = 'cc2569_device=' + id + ';max-age=31536000;path=/;SameSite=None;Secure'; } catch (e) {}
+  return id;
+}
+const ID = deviceId();
+
+function remember(no) { try { localStorage.setItem(VKEY, String(no)); } catch (e) {} }
+
+function showMsg(badge, mute, h, p) {
+  bar.hidden = true;
+  app.innerHTML = '<div class="msg"><div class="badge' + (mute ? ' mute' : '') + '">' + esc(badge) +
+    '</div><h2>' + esc(h) + '</h2><p>' + esc(p) + '</p></div>';
+}
+function showVoted(no, fresh) {
+  const c = byNo(no);
+  showMsg(c ? c.no : '✓', false, fresh ? 'โหวตเรียบร้อย ขอบคุณค่ะ!' : 'เครื่องนี้โหวตไปแล้ว',
+    c ? 'คุณโหวตให้หมายเลข ' + c.no + ' ' + c.th + ' (' + c.en + ') · รอลุ้นผลบนจอได้เลย' : 'รอลุ้นผลบนจอได้เลย');
+}
+
+function showPick() {
+  app.innerHTML = '<div class="grid">' + C.map(c =>
+    '<button class="c" data-no="' + c.no + '" aria-pressed="false"><div class="n">' + c.no +
+    '</div><div class="th">' + esc(c.th) + '</div><div class="en">' + esc(c.en) + '</div></button>').join('') + '</div>';
+  bar.hidden = false;
+}
+
+app.addEventListener('click', e => {
+  const b = e.target.closest('.c'); if (!b) return;
+  pick = Number(b.dataset.no);
+  app.querySelectorAll('.c').forEach(x => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); });
+  const c = byNo(pick);
+  go.disabled = false;
+  go.textContent = 'โหวตให้หมายเลข ' + c.no + ' ' + c.th;
+});
+go.addEventListener('click', () => {
+  const c = byNo(pick); if (!c) return;
+  document.getElementById('ovNo').textContent = c.no;
+  document.getElementById('ovName').textContent = c.th + ' (' + c.en + ')';
+  ov.classList.add('show');
+});
+document.getElementById('no').addEventListener('click', () => ov.classList.remove('show'));
+document.getElementById('yes').addEventListener('click', () => {
+  if (busy) return; busy = true;
+  const yes = document.getElementById('yes');
+  yes.disabled = true; yes.textContent = 'กำลังบันทึก...';
+  google.script.run
+    .withSuccessHandler(r => {
+      ov.classList.remove('show'); busy = false;
+      if (r.ok) { remember(r.choice); showVoted(r.choice, true); }
+      else if (r.reason === 'already') { remember(r.choice); showVoted(r.choice, false); }
+      else if (r.reason === 'closed') showMsg('–', true, 'ปิดโหวตแล้ว', 'ขอบคุณที่ร่วมสนุกค่ะ รอฟังประกาศผลได้เลย');
+      else { yes.disabled = false; yes.textContent = 'ยืนยันโหวต'; showMsg('!', true, 'มีบางอย่างผิดพลาด', 'ลองรีเฟรชหน้านี้แล้วโหวตอีกครั้ง'); }
+    })
+    .withFailureHandler(() => {
+      busy = false; yes.disabled = false; yes.textContent = 'ลองอีกครั้ง';
+    })
+    .castVote(ID, pick);
+});
+
+let localVote = null;
+try { localVote = localStorage.getItem(VKEY); } catch (e) {}
+if (localVote) showVoted(localVote, false);
+
+google.script.run
+  .withSuccessHandler(r => {
+    if (r.voted) { remember(r.choice); showVoted(r.choice, false); return; }
+    try { localStorage.removeItem(VKEY); } catch (e) {}
+    if (!r.open) showMsg('–', true, 'ยังไม่เปิดโหวต / ปิดโหวตแล้ว', 'รอฟังประกาศจากพิธีกรนะคะ');
+    else showPick();
+  })
+  .withFailureHandler(() => { if (!localVote) showMsg('!', true, 'โหลดไม่สำเร็จ', 'ตรวจสอบอินเทอร์เน็ตแล้วรีเฟรชหน้านี้'); })
+  .checkVote(ID);
+}
+</script>
+</body>
+</html>
